@@ -43,6 +43,7 @@ public class MainActivity extends Activity {
     private boolean loadError = false;
     private int zeroCount = 0, menuCount = 0;
     private long lastKeyAt = 0;
+    private boolean longOkFired = false;
 
     private final Runnable hideHint = new Runnable() { public void run() { hint.setVisibility(View.GONE); } };
     private final Runnable retry = new Runnable() { public void run() { if (loadError) load(); } };
@@ -100,6 +101,7 @@ public class MainActivity extends Activity {
         handleExtras(getIntent());
         if (Cfg.autostart(this)) WatchService.start(this);
         load();
+        maybeAdmin(getIntent());
         if (!Cfg.setupDone(this)) h.postDelayed(new Runnable() { public void run() { firstRun(); } }, 1500);
     }
 
@@ -107,6 +109,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (handleExtras(i)) load();
+        maybeAdmin(i);
     }
 
     @Override
@@ -133,6 +136,14 @@ public class MainActivity extends Activity {
         h.postDelayed(retry, 10000);
     }
 
+    /** Lancée depuis la tuile « Kanzu Réglages » : ouvrir le menu admin. */
+    private void maybeAdmin(Intent i) {
+        if (i != null && i.getComponent() != null && i.getComponent().getClassName().endsWith("AdminAlias")) {
+            Cfg.setSetupDone(this);
+            h.postDelayed(new Runnable() { public void run() { adminMenu(); } }, 600);
+        }
+    }
+
     /** Réglages envoyés par le script d'installation (adb am start … --es url … --es home on). */
     private boolean handleExtras(Intent i) {
         if (i == null) return false;
@@ -157,7 +168,13 @@ public class MainActivity extends Activity {
             long now = System.currentTimeMillis();
             if (now - lastKeyAt > 3000) { zeroCount = 0; menuCount = 0; }
             lastKeyAt = now;
-            if (k == KeyEvent.KEYCODE_0) { if (++zeroCount >= 5) { zeroCount = 0; adminMenu(); return true; } }
+            // Appui long (3 s) sur OK : menu admin, quelle que soit la télécommande
+            if ((k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) && e.getRepeatCount() > 0) {
+                if (!longOkFired && e.getEventTime() - e.getDownTime() > 3000) { longOkFired = true; adminMenu(); }
+                return true;
+            }
+            if (e.getRepeatCount() == 0) longOkFired = false;
+            if (k == KeyEvent.KEYCODE_0 || k == KeyEvent.KEYCODE_NUMPAD_0) { if (++zeroCount >= 5) { zeroCount = 0; adminMenu(); return true; } }
             else zeroCount = 0;
             if (k == KeyEvent.KEYCODE_MENU) { if (++menuCount >= 3) { menuCount = 0; adminMenu(); } return true; }
         }

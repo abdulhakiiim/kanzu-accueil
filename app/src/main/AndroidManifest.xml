@@ -32,6 +32,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Tuile « Kanzu Réglages » : ouvre directement le menu admin -->
+        <activity-alias
+            android:name=".AdminAlias"
+            android:targetActivity=".MainActivity"
+            android:label="Kanzu Réglages"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Mode « accueil hôtel » : désactivé par défaut, activé depuis le menu admin ou par le script -->
         <activity-alias
             android:name=".HomeAlias"
