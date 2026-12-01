@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' }
+
+def vc = (project.findProperty('versionCode') ?: '1') as Integer
+
+android {
+    namespace 'sn.kanzudigital.accueil'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'sn.kanzudigital.accueil'
+        minSdk 21
+        targetSdk 29
+        versionCode vc
+        versionName "1.0.${vc}"
+    }
+    signingConfigs {
+        kanzu {
+            storeFile file('kanzu.keystore')
+            storePassword 'kanzu2026'
+            keyAlias 'kanzu'
+            keyPassword 'kanzu2026'
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.kanzu }
+        debug { signingConfig signingConfigs.kanzu }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+}

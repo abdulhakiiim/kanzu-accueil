@@ -1,0 +1,33 @@
+name: Construire l'appli Kanzu Accueil
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['index.html', 'README.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compiler
+        run: gradle --no-daemon assembleRelease -PversionCode=${{ github.run_number }}
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk kanzu-accueil.apk
+          gh release create "v1.0.${{ github.run_number }}" kanzu-accueil.apk tools/kanzu-install.sh \
+            --title "Kanzu Accueil 1.0.${{ github.run_number }}" \
+            --notes "Appli d'accueil TV Kanzu Digital. Installation : voir README." --latest
