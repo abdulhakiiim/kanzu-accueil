@@ -6,6 +6,9 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.media.tv.TvContract;
+import android.media.tv.TvInputInfo;
+import android.media.tv.TvInputManager;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.graphics.Color;
@@ -198,6 +201,7 @@ public class MainActivity extends Activity {
 
     /** Laisse le client revenir à la TV : lanceur d'origine en mode accueil, sinon simple fermeture. */
     private void openTv() {
+        if (openTvSource()) return;
         if (Cfg.homeMode(this)) {
             Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
             List<ResolveInfo> list = getPackageManager().queryIntentActivities(q, 0);
@@ -211,6 +215,29 @@ public class MainActivity extends Activity {
             }
         }
         finish();
+    }
+
+    /** Bascule sur la source branchée (décodeur en AV ou HDMI) pour regarder les chaînes. */
+    private boolean openTvSource() {
+        if (Build.VERSION.SDK_INT < 21) return false;
+        try {
+            TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
+            if (tim == null) return false;
+            String best = null; int bestScore = -1;
+            for (TvInputInfo in : tim.getTvInputList()) {
+                if (!in.isPassthroughInput()) continue;
+                int st = tim.getInputState(in.getId());
+                int score = (st == TvInputManager.INPUT_STATE_CONNECTED) ? 10 : (st == TvInputManager.INPUT_STATE_CONNECTED_STANDBY ? 2 : 0);
+                if (score == 0) continue;
+                if (in.getType() == TvInputInfo.TYPE_HDMI) score += 1;
+                if (score > bestScore) { bestScore = score; best = in.getId(); }
+            }
+            if (best == null || bestScore < 10) return false;
+            Intent i = new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(best));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return true;
+        } catch (Exception e) { return false; }
     }
 
     // ---------- Menu admin ----------
