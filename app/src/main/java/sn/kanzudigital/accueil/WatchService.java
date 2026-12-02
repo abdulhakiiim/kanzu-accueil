@@ -14,7 +14,7 @@ import android.os.IBinder;
 /** Reste actif en arrière-plan pour rouvrir la page quand la TV sort de veille. */
 public class WatchService extends Service {
     private static final String CH = "kanzu_watch";
-    private BroadcastReceiver screenOn;
+    private BroadcastReceiver screenOn, screenOff;
 
     static void start(Context c) {
         Intent i = new Intent(c, WatchService.class);
@@ -46,6 +46,14 @@ public class WatchService extends Service {
             }
         };
         registerReceiver(screenOn, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        // À la mise en veille : l'appli repasse devant, pour que la TV la reprenne comme « dernière source » au rallumage.
+        screenOff = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent intent) {
+                if (Cfg.autostart(c)) Cfg.launchMain(c);
+            }
+        };
+        registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
     }
 
     @Override
@@ -57,6 +65,7 @@ public class WatchService extends Service {
     @Override
     public void onDestroy() {
         try { unregisterReceiver(screenOn); } catch (Exception ignored) {}
+        try { unregisterReceiver(screenOff); } catch (Exception ignored) {}
         super.onDestroy();
     }
 
