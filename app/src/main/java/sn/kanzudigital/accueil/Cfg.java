@@ -10,7 +10,7 @@ import android.provider.Settings;
 
 /** Réglages de l'appli (adresse de la page, démarrage auto, mode accueil). */
 final class Cfg {
-    static final String DEFAULT_URL = "https://abdulhakiiim.github.io/darousalam-menu/demo-dior/tv/";
+    static final String DEFAULT_URL = "https://abdulhakiiim.github.io/hotel-dior/tv/";
     private static final String P = "kanzu";
 
     private Cfg() {}

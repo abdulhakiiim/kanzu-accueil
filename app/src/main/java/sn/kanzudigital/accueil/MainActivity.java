@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
         root.addView(status, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
 
         hint = label(15);
-        hint.setText("◀ Retour : regarder la télévision   ·   Back: watch TV");
+        hint.setText("◀ Retour : télévision  ·  Back: TV  ·  Zurück: Fernsehen");
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
         hp.setMargins(dp(24), 0, 0, dp(20));
         root.addView(hint, hp);
