@@ -125,7 +125,10 @@ public class MainActivity extends Activity {
     private void load() {
         loadError = false;
         status.setVisibility(View.VISIBLE);
-        web.loadUrl(Cfg.url(this));
+        String u = Cfg.url(this);
+        String code = tvCode();
+        if (!code.isEmpty() && !u.contains("tv=")) u += (u.contains("?") ? "&" : "?") + "tv=" + code;
+        web.loadUrl(u);
     }
 
     private void onLoadError() {
@@ -230,7 +233,7 @@ public class MainActivity extends Activity {
                 "Quitter l'appli"
         };
         new AlertDialog.Builder(this)
-                .setTitle("Kanzu Accueil · admin  (v" + version() + ")")
+                .setTitle("Kanzu Accueil · admin  (v" + version() + " · code TV " + tvCode() + ")")
                 .setItems(items, (d, w) -> {
                     switch (w) {
                         case 0: load(); break;
@@ -308,6 +311,15 @@ public class MainActivity extends Activity {
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     private void toast(String m) { Toast.makeText(this, m, Toast.LENGTH_LONG).show(); }
+
+    /** Code court et stable propre à chaque TV : sert à retrouver le nom de la chambre dans le tableau de l'hôtel. */
+    private String tvCode() {
+        try {
+            String id = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+            if (id != null && id.length() >= 6) return id.substring(0, 6).toUpperCase();
+        } catch (Exception ignored) {}
+        return "";
+    }
 
     private String version() {
         try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
