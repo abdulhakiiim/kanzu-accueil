@@ -76,6 +76,8 @@ for ip in "${IPS[@]}"; do
   echo "   Appareil : ${name:-?}"
   if adb -s "$D" install -r "$APK" 2>&1 | grep -q Success; then
     adb -s "$D" shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1
+    adb -s "$D" shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1
+    adb -s "$D" shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION >/dev/null 2>&1
     EXTRA=(--es autostart on)
     [ -n "$PAGE_URL" ] && EXTRA+=(--es url "$PAGE_URL")
     [ $HOME_MODE -eq 1 ] && EXTRA+=(--es home on)

@@ -4,7 +4,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.net.wifi.WifiInfo;
+import android.net.wifi.WifiManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -100,6 +103,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         handleExtras(getIntent());
         if (Cfg.autostart(this)) WatchService.start(this);
+        askWifiPermission();
         load();
         maybeAdmin(getIntent());
         if (!Cfg.setupDone(this)) h.postDelayed(new Runnable() { public void run() { firstRun(); } }, 1500);
@@ -128,6 +132,8 @@ public class MainActivity extends Activity {
         String u = Cfg.url(this);
         String code = tvCode();
         if (!code.isEmpty() && !u.contains("tv=")) u += (u.contains("?") ? "&" : "?") + "tv=" + code;
+        String ssid = wifiName();
+        if (!ssid.isEmpty() && !u.contains("wifi=")) u += (u.contains("?") ? "&" : "?") + "wifi=" + Uri.encode(ssid);
         web.loadUrl(u);
     }
 
@@ -233,7 +239,7 @@ public class MainActivity extends Activity {
                 "Quitter l'appli"
         };
         new AlertDialog.Builder(this)
-                .setTitle("Kanzu Accueil · admin  (v" + version() + " · code TV " + tvCode() + ")")
+                .setTitle("Kanzu Accueil · admin  (v" + version() + " · code TV " + tvCode() + " · Wi-Fi " + (wifiName().isEmpty() ? "?" : wifiName()) + ")")
                 .setItems(items, (d, w) -> {
                     switch (w) {
                         case 0: load(); break;
@@ -311,6 +317,39 @@ public class MainActivity extends Activity {
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     private void toast(String m) { Toast.makeText(this, m, Toast.LENGTH_LONG).show(); }
+
+    private static final int REQ_LOC = 7;
+
+    /** Demande une fois l'autorisation qui permet de lire le nom du Wi-Fi. */
+    private void askWifiPermission() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) return;
+        if (Cfg.prefs(this).getBoolean("askedLoc", false)) return;
+        Cfg.prefs(this).edit().putBoolean("askedLoc", true).apply();
+        try { requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC); }
+        catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == REQ_LOC) load();
+    }
+
+    /** Nom du réseau Wi-Fi auquel la TV est connectée ("" si inconnu ou en câble). */
+    private String wifiName() {
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            if (wm == null) return "";
+            WifiInfo info = wm.getConnectionInfo();
+            if (info == null) return "";
+            String s = info.getSSID();
+            if (s == null) return "";
+            if (s.length() > 1 && s.startsWith("\"") && s.endsWith("\"")) s = s.substring(1, s.length() - 1);
+            if (s.isEmpty() || s.contains("unknown ssid") || s.startsWith("0x")) return "";
+            return s;
+        } catch (Exception e) { return ""; }
+    }
 
     /** Code court et stable propre à chaque TV : sert à retrouver le nom de la chambre dans le tableau de l'hôtel. */
     private String tvCode() {
