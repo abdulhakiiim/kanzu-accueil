@@ -6,6 +6,8 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.net.ConnectivityManager;
+import android.net.NetworkInfo;
 import android.media.tv.TvContract;
 import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
@@ -47,12 +49,18 @@ public class MainActivity extends Activity {
     private TextView hint, status;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean loadError = false;
+    private boolean fromCache = false;   // page affichée depuis la mémoire en attendant le réseau
     private int zeroCount = 0, menuCount = 0;
     private long lastKeyAt = 0;
     private boolean longOkFired = false;
 
     private final Runnable hideHint = new Runnable() { public void run() { hint.setVisibility(View.GONE); } };
     private final Runnable retry = new Runnable() { public void run() { if (loadError) load(); } };
+    /** Au démarrage, le Wi-Fi n'est pas encore là : on affiche la page en mémoire, puis on recharge dès que le réseau revient. */
+    private final Runnable waitNet = new Runnable() { public void run() {
+        if (!fromCache) return;
+        if (online()) load(); else h.postDelayed(this, 2000);
+    } };
 
     @Override
     protected void onCreate(Bundle b) {
@@ -129,23 +137,45 @@ public class MainActivity extends Activity {
         web.requestFocus();
     }
 
+    private boolean online() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            NetworkInfo n = cm == null ? null : cm.getActiveNetworkInfo();
+            return n != null && n.isConnected();
+        } catch (Exception e) { return true; }
+    }
+
     private void load() {
         loadError = false;
+        h.removeCallbacks(waitNet);
+        String last = getSharedPreferences("kanzu", MODE_PRIVATE).getString("lastUrl", "");
+        if (!online() && !last.isEmpty()) {
+            fromCache = true;
+            web.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+            status.setVisibility(View.GONE);
+            web.loadUrl(last);
+            h.postDelayed(waitNet, 2000);
+            return;
+        }
+        fromCache = false;
+        web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
         status.setVisibility(View.VISIBLE);
         String u = Cfg.url(this);
         String code = tvCode();
         if (!code.isEmpty() && !u.contains("tv=")) u += (u.contains("?") ? "&" : "?") + "tv=" + code;
         String ssid = wifiName();
         if (!ssid.isEmpty() && !u.contains("wifi=")) u += (u.contains("?") ? "&" : "?") + "wifi=" + Uri.encode(ssid);
+        getSharedPreferences("kanzu", MODE_PRIVATE).edit().putString("lastUrl", u).apply();
         web.loadUrl(u);
     }
 
     private void onLoadError() {
+        if (fromCache) return;   // pas de copie en mémoire : on attend le réseau (waitNet)
         loadError = true;
         status.setText("Connexion à Internet…  ·  Waiting for Internet…");
         status.setVisibility(View.VISIBLE);
         h.removeCallbacks(retry);
-        h.postDelayed(retry, 10000);
+        h.postDelayed(retry, 3000);
     }
 
     /** Lancée depuis la tuile « Kanzu Réglages » : ouvrir le menu admin. */
