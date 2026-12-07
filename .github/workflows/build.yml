@@ -3,7 +3,7 @@ name: Construire l'appli Kanzu Accueil
 on:
   push:
     branches: [main]
-    paths-ignore: ['index.html', 'README.md']
+    paths-ignore: ['stats/**', 'index.html', '*.md']
   workflow_dispatch:
 
 permissions:

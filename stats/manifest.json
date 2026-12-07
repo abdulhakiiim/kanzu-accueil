@@ -1,0 +1,1 @@
+{"name": "Kanzu · Tableau de bord", "short_name": "Kanzu Stats", "start_url": "./", "display": "standalone", "background_color": "#F5F7F6", "theme_color": "#1D9E75", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}

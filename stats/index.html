@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kanzu · Tableau de bord</title>
+<meta name="theme-color" content="#1D9E75">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+:root{--g:#1D9E75;--g2:#0F6B50;--ink:#1F2421;--mut:#6B7470;--line:#E4E8E6;--bg:#F5F7F6;--card:#fff;--warn:#D9822B;--bad:#C94A3A}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:5}
+header h1{font-size:17px;font-weight:700}
+header h1 span{color:var(--g)}
+.live{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12.5px;margin-left:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--g);box-shadow:0 0 0 0 rgba(29,158,117,.6);animation:p 2s infinite}
+@keyframes p{70%{box-shadow:0 0 0 8px rgba(29,158,117,0)}100%{box-shadow:0 0 0 0 rgba(29,158,117,0)}}
+select,button,input{font:inherit}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:7px;cursor:pointer;color:var(--mut);font-weight:600}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+main{max-width:1240px;margin:0 auto;padding:20px 22px 60px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi small{display:block;color:var(--mut);font-weight:600;font-size:12px}
+.kpi b{display:block;font-size:28px;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi i{font-style:normal;color:var(--mut);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{font-size:14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline}
+.card h2 em{font-style:normal;color:var(--mut);font-weight:500;font-size:12px}
+.wide{grid-column:1/-1}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px}
+.st:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.on1{color:var(--g)} .off1{color:var(--mut)} .mute{color:var(--bad)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:8px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;min-width:0}
+.bar span{width:100%;background:var(--g);border-radius:4px 4px 0 0;min-height:2px}
+.bar span.o{background:var(--warn)}
+.bar small{font-size:10px;color:var(--mut);white-space:nowrap}
+.hl{display:flex;flex-direction:column;gap:8px}
+.hr{display:grid;grid-template-columns:130px 1fr 56px;align-items:center;gap:10px}
+.hr .t{height:9px;background:var(--bg);border-radius:5px;overflow:hidden}
+.hr .t span{display:block;height:100%;background:var(--g);border-radius:5px}
+.hr b{text-align:right;font-variant-numeric:tabular-nums}
+.hr label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leg{display:flex;gap:14px;color:var(--mut);font-size:12px;margin-top:8px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--g);margin-right:5px;vertical-align:-1px}
+.leg i.o{background:var(--warn)}
+.feed{max-height:330px;overflow:auto}
+.feed div{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.feed time{color:var(--mut);min-width:44px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mut);padding:10px 0}
+#login{max-width:380px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px}
+#login h1{font-size:20px;margin-bottom:6px}
+#login p{color:var(--mut);margin-bottom:16px;line-height:1.45}
+#login input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;margin-bottom:10px}
+#login button{width:100%;padding:11px;border:0;border-radius:9px;background:var(--g);color:#fff;font-weight:700;cursor:pointer}
+#msg{margin-top:12px;color:var(--g2);line-height:1.45}
+.out{background:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--mut)}
+@media (max-width:640px){header{flex-wrap:wrap}.grid{grid-template-columns:1fr}.hr{grid-template-columns:100px 1fr 44px}}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h1>Kanzu <span style="color:var(--g)">·</span> Tableau de bord</h1>
+  <p>Accès réservé. Recevez un lien de connexion par e-mail.</p>
+  <input id="email" type="email" value="kanzudigital@gmail.com" autocomplete="email">
+  <button id="go">Recevoir le lien</button>
+  <div id="msg"></div>
+</div>
+<div id="app" hidden>
+<header>
+  <h1>Kanzu <span>·</span> <span id="cname">Hôtel Dior</span></h1>
+  <div class="seg" id="per"><button data-d="0" class="on">Aujourd'hui</button><button data-d="7">7 jours</button><button data-d="30">30 jours</button></div>
+  <div class="live"><span class="dot"></span><span id="upd">…</span></div>
+  <button class="out" id="out">Déconnexion</button>
+</header>
+<main>
+  <div class="kpis">
+    <div class="kpi"><small>TV allumées maintenant</small><b id="k_tv">–</b><i id="k_tv2"></i></div>
+    <div class="kpi"><small>Téléphones sur le menu</small><b id="k_live">–</b><i>en ce moment</i></div>
+    <div class="kpi"><small>Visiteurs du menu</small><b id="k_vis">–</b><i id="k_vis2"></i></div>
+    <div class="kpi"><small>Commandes envoyées</small><b id="k_ord">–</b><i id="k_ord2"></i></div>
+    <div class="kpi"><small>Affichage TV cumulé</small><b id="k_min">–</b><i>heures sur la période</i></div>
+  </div>
+  <div class="grid">
+    <div class="card wide"><h2>Chambres <em id="rooms_note"></em></h2><div id="rooms"></div></div>
+    <div class="card"><h2>Menu par jour <em>30 derniers jours</em></h2><div id="days"></div><div class="leg"><span><i></i>Visiteurs</span><span><i class="o"></i>Commandes</span></div></div>
+    <div class="card"><h2>Origine des visites du menu</h2><div id="src"></div></div>
+    <div class="card"><h2>Plats les plus ajoutés au panier</h2><div id="dishes"></div></div>
+    <div class="card"><h2>Rubriques TV les plus vues</h2><div id="sections"></div></div>
+    <div class="card"><h2>Langues</h2><div id="langs"></div></div>
+    <div class="card"><h2>Heures d'activité <em>TV et menu</em></h2><div id="hours"></div></div>
+    <div class="card"><h2>Technique <em>chargement et photos</em></h2><div id="tech"></div></div>
+    <div class="card"><h2>Activité récente</h2><div class="feed" id="feed"></div></div>
+  </div>
+</main>
+</div>
+<script>
+var SB = supabase.createClient("https://gnnfnumutywdevtrahye.supabase.co", "sb_publishable__GPU_SC6x-NYAWFrw7QO3g_RpFHL6Jh");
+var CLIENT = "dior", TOTAL_TV = 17, PERIOD = 0, timer = null;
+var SECT = { home: "Accueil", resto: "Restaurant & bar", services: "Services", trips: "Excursions", info: "Infos" };
+var LANG = { fr: "Français", en: "Anglais", de: "Allemand" };
+function $(i){ return document.getElementById(i); }
+function H(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function fmtF(n){ return Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " F"; }
+function ago(t){ var s = (Date.now() - new Date(t)) / 1000; if (s < 90) return "à l'instant"; if (s < 3600) return "il y a " + Math.round(s / 60) + " min"; if (s < 86400) return "il y a " + Math.round(s / 3600) + " h"; return "il y a " + Math.round(s / 86400) + " j"; }
+function hhmm(t){ var d = new Date(t); return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2); }
+function day0(d){ var x = new Date(); x.setUTCHours(0, 0, 0, 0); x.setUTCDate(x.getUTCDate() - d); return x; }
+function since(){ return PERIOD === 0 ? day0(0) : day0(PERIOD - 1); }
+function hbars(el, rows, fmt){
+  if (!rows.length) { $(el).innerHTML = '<div class="empty">Pas encore de données.</div>'; return; }
+  var mx = Math.max.apply(null, rows.map(function(r){ return r[1]; })) || 1;
+  $(el).innerHTML = '<div class="hl">' + rows.map(function(r){ return '<div class="hr"><label title="' + H(r[0]) + '">' + H(r[0]) + '</label><div class="t"><span style="width:' + (100 * r[1] / mx) + '%"></span></div><b>' + (fmt ? fmt(r[1]) : r[1]) + '</b></div>'; }).join("") + "</div>";
+}
+function count(arr, f){ var m = {}; arr.forEach(function(x){ var k = f(x); if (k == null || k === "") return; m[k] = (m[k] || 0) + 1; }); return Object.keys(m).map(function(k){ return [k, m[k]]; }).sort(function(a, b){ return b[1] - a[1]; }); }
+async function q(table, build){ var r = await build(SB.from(table).select("*").eq("client", CLIENT)); if (r.error) throw r.error; return r.data || []; }
+async function load(){
+  try {
+    var s = since(), s30 = day0(29);
+    var res = await Promise.all([
+      q("presence", function(x){ return x; }),
+      q("usage_daily", function(x){ return x.gte("day", s30.toISOString().slice(0, 10)); }),
+      q("events", function(x){ return x.gte("ts", s30.toISOString()).order("ts", { ascending: false }).limit(20000); })
+    ]);
+    render(res[0], res[1], res[2], s);
+    $("upd").textContent = "actualisé à " + hhmm(new Date());
+  } catch (e) { $("upd").textContent = "erreur : " + (e.message || e); }
+}
+function render(pres, usage, ev30, s){
+  var now = Date.now(), ev = ev30.filter(function(e){ return new Date(e.ts) >= s; });
+  var tvs = pres.filter(function(p){ return p.app === "tv"; });
+  var tvOn = tvs.filter(function(p){ return now - new Date(p.last_seen) < 150000; });
+  $("k_tv").textContent = tvOn.length + " / " + TOTAL_TV;
+  $("k_tv2").textContent = tvs.length + " écrans connus";
+  $("k_live").textContent = pres.filter(function(p){ return p.app === "menu" && now - new Date(p.last_seen) < 180000; }).length;
+  var mOpen = ev.filter(function(e){ return e.app === "menu" && e.kind === "open"; });
+  var vis = {}; mOpen.forEach(function(e){ vis[e.device] = 1; });
+  $("k_vis").textContent = Object.keys(vis).length; $("k_vis2").textContent = mOpen.length + " ouvertures";
+  var ords = ev.filter(function(e){ return e.kind === "order"; });
+  $("k_ord").textContent = ords.length;
+  $("k_ord2").textContent = fmtF(ords.reduce(function(a, e){ return a + (+e.data.total || 0); }, 0)) + " estimés" + (Object.keys(vis).length ? " · " + Math.round(100 * ords.length / Object.keys(vis).length) + " % des visiteurs" : "");
+  var sd = s.toISOString().slice(0, 10);
+  var mins = usage.filter(function(u){ return u.app === "tv" && u.day >= sd; }).reduce(function(a, u){ return a + u.minutes; }, 0);
+  $("k_min").textContent = (mins / 60).toFixed(mins < 600 ? 1 : 0);
+  // Chambres
+  var today = day0(0).toISOString().slice(0, 10);
+  var rows = tvs.slice().sort(function(a, b){ return (a.room || "~").localeCompare(b.room || "~"); }).map(function(p){
+    var age = now - new Date(p.last_seen), st = age < 150000 ? ['on1', 'Allumée'] : age > 86400000 ? ['mute', 'Muette depuis ' + ago(p.last_seen).replace("il y a ", "")] : ['off1', 'Éteinte'];
+    var m = usage.filter(function(u){ return u.app === "tv" && u.device === p.device && u.day === today; }).reduce(function(a, u){ return a + u.minutes; }, 0);
+    var errs = ev.filter(function(e){ return e.app === "tv" && e.device === p.device && e.kind === "error"; }).length;
+    return "<tr><td><b>" + H(p.room || "?") + "</b></td><td><span class='st " + st[0] + "'>" + st[1] + "</span></td><td>" + ago(p.last_seen) + "</td><td>" + m + " min</td><td>" + H(SECT[p.section] || p.section || "–") + "</td><td>" + H(LANG[p.lang] || p.lang || "–") + "</td><td>" + H((p.info && p.info.plateforme) || "–") + " · " + H(p.src === "appli" ? "appli" : "navigateur") + "</td><td>" + (errs ? "<span class='mute'>" + errs + " photo(s)</span>" : "–") + "</td><td style='color:var(--mut)'>" + H(p.device) + "</td></tr>";
+  });
+  $("rooms").innerHTML = rows.length ? "<div style='overflow:auto'><table><tr><th>Chambre</th><th>État</th><th>Dernier signal</th><th>Affichage aujourd'hui</th><th>Rubrique</th><th>Langue</th><th>Écran</th><th>Erreurs</th><th>Code</th></tr>" + rows.join("") + "</table></div>" : '<div class="empty">Aucune TV n\'a encore envoyé de signal. Les TV apparaissent dès leur prochain rechargement de page.</div>';
+  $("rooms_note").textContent = tvs.length + " écrans · " + tvOn.length + " allumés";
+  // Menu par jour (30 j)
+  var days = [];
+  for (var i = 29; i >= 0; i--) {
+    var d = day0(i), k = d.toISOString().slice(0, 10), v = {}, o = 0;
+    ev30.forEach(function(e){ if (e.app === "menu" && e.ts.slice(0, 10) === k) { if (e.kind === "open") v[e.device] = 1; if (e.kind === "order") o++; } });
+    days.push([d.getUTCDate() + "/" + (d.getUTCMonth() + 1), Object.keys(v).length, o]);
+  }
+  var mx = Math.max.apply(null, days.map(function(x){ return Math.max(x[1], x[2]); })) || 1;
+  $("days").innerHTML = '<div class="bars">' + days.map(function(x, j){ return '<div class="bar" title="' + x[0] + " : " + x[1] + " visiteurs, " + x[2] + ' commandes"><div style="display:flex;gap:1px;width:100%;align-items:flex-end;height:120px"><span style="height:' + (100 * x[1] / mx) + '%"></span><span class="o" style="height:' + (100 * x[2] / mx) + '%"></span></div><small>' + (j % 5 === 4 || j === 29 ? x[0] : "&nbsp;") + "</small></div>"; }).join("") + "</div>";
+  // Origine
+  hbars("src", count(mOpen, function(e){ return e.src === "tv" ? "QR de la TV" + (e.room ? " · " + e.room : "") : e.src === "table" ? "Table" : "Carte imprimée / lien"; }).slice(0, 12));
+  hbars("dishes", count(ev.filter(function(e){ return e.kind === "add"; }), function(e){ return e.data.plat; }).slice(0, 10));
+  hbars("sections", count(ev.filter(function(e){ return e.app === "tv" && e.kind === "section"; }), function(e){ return SECT[e.data.section] || e.data.section; }));
+  hbars("langs", count(ev.filter(function(e){ return e.kind === "open" || e.kind === "lang"; }), function(e){ var l = e.kind === "lang" ? e.data.lang : e.lang; return LANG[l] || l; }));
+  var hrs = {}; ev.forEach(function(e){ if (e.kind === "open" || e.kind === "section" || e.kind === "add" || e.kind === "order") { var h = new Date(e.ts).getUTCHours(); hrs[h] = (hrs[h] || 0) + 1; } });
+  hbars("hours", Object.keys(hrs).map(function(h){ return [("0" + h).slice(-2) + "h – " + ("0" + ((+h + 1) % 24)).slice(-2) + "h", hrs[h]]; }).sort(function(a, b){ return b[1] - a[1]; }).slice(0, 8));
+  var perf = ev.filter(function(e){ return e.kind === "perf"; }).map(function(e){ return +e.data.premiere_photo_ms; }).filter(function(x){ return x > 0; }).sort(function(a, b){ return a - b; });
+  var errsAll = ev.filter(function(e){ return e.kind === "error"; });
+  $("tech").innerHTML = '<table><tr><td>Première photo affichée (médiane)</td><td style="text-align:right"><b>' + (perf.length ? (perf[Math.floor(perf.length / 2)] / 1000).toFixed(1) + " s" : "–") + "</b></td></tr><tr><td>Chargements mesurés</td><td style='text-align:right'>" + perf.length + "</td></tr><tr><td>Photos en échec</td><td style='text-align:right'><b" + (errsAll.length ? " class='mute'" : "") + ">" + errsAll.length + "</b></td></tr><tr><td>Chambres concernées</td><td style='text-align:right'>" + (count(errsAll, function(e){ return e.room || e.device; }).map(function(r){ return H(r[0]); }).join(", ") || "–") + "</td></tr></table>";
+  var LBL = { open: function(e){ return e.app === "tv" ? "TV ouverte" : "Menu ouvert" + (e.src === "tv" ? " depuis la TV" : ""); }, section: function(e){ return "Rubrique " + (SECT[e.data.section] || e.data.section); }, lang: function(e){ return "Langue : " + (LANG[e.data.lang] || e.data.lang); }, add: function(e){ return "Ajout au panier : " + (e.data.plat || "?"); }, order: function(e){ return "<b>Commande envoyée</b> · " + fmtF(e.data.total) + " · " + (e.data.articles || "?") + " article(s)"; }, error: function(){ return "<span class='mute'>Photo non chargée</span>"; }, perf: function(e){ return "Chargement : " + (e.data.premiere_photo_ms / 1000).toFixed(1) + " s"; } };
+  $("feed").innerHTML = ev.slice(0, 60).map(function(e){ var f = LBL[e.kind]; return "<div><time>" + hhmm(e.ts) + "</time><span>" + (e.room ? "<b>" + H(e.room) + "</b> · " : "") + (f ? f(e) : H(e.kind)) + "</span></div>"; }).join("") || '<div class="empty">Pas encore d\'activité sur la période.</div>';
+}
+[].forEach.call(document.querySelectorAll("#per button"), function(b){ b.onclick = function(){ [].forEach.call(document.querySelectorAll("#per button"), function(x){ x.classList.toggle("on", x === b); }); PERIOD = +b.dataset.d; load(); }; });
+$("go").onclick = async function(){
+  $("msg").textContent = "Envoi…";
+  var r = await SB.auth.signInWithOtp({ email: $("email").value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
+  $("msg").textContent = r.error ? "Erreur : " + r.error.message : "Lien envoyé. Ouvrez l'e-mail sur cet appareil et cliquez sur le lien.";
+};
+$("out").onclick = async function(){ await SB.auth.signOut(); location.reload(); };
+async function start(){
+  var s = (await SB.auth.getSession()).data.session;
+  if (!s) { $("login").hidden = false; $("app").hidden = true; return; }
+  $("login").hidden = true; $("app").hidden = false;
+  load(); clearInterval(timer); timer = setInterval(load, 30000);
+}
+SB.auth.onAuthStateChange(function(){ start(); });
+start();
+</script>
+</body>
+</html>
