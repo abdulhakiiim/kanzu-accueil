@@ -172,7 +172,7 @@ function render(pres, usage, ev30, s){
   var mx = Math.max.apply(null, days.map(function(x){ return Math.max(x[1], x[2]); })) || 1;
   $("days").innerHTML = '<div class="bars">' + days.map(function(x, j){ return '<div class="bar" title="' + x[0] + " : " + x[1] + " visiteurs, " + x[2] + ' commandes"><div style="display:flex;gap:1px;width:100%;align-items:flex-end;height:120px"><span style="height:' + (100 * x[1] / mx) + '%"></span><span class="o" style="height:' + (100 * x[2] / mx) + '%"></span></div><small>' + (j % 5 === 4 || j === 29 ? x[0] : "&nbsp;") + "</small></div>"; }).join("") + "</div>";
   // Origine
-  hbars("src", count(mOpen, function(e){ return e.src === "tv" ? "QR de la TV" + (e.room ? " · " + e.room : "") : e.src === "table" ? "Table" : "Carte imprimée / lien"; }).slice(0, 12));
+  hbars("src", count(mOpen, function(e){ return e.src === "tv" ? "QR de la TV" + (e.room ? " · " + e.room : "") : e.src === "table" ? "Table" : (e.src || "").indexOf("carte-") === 0 ? "Carte " + e.src.slice(6) : "Carte sans numéro / lien"; }).slice(0, 12));
   hbars("dishes", count(ev.filter(function(e){ return e.kind === "add"; }), function(e){ return e.data.plat; }).slice(0, 10));
   hbars("sections", count(ev.filter(function(e){ return e.app === "tv" && e.kind === "section"; }), function(e){ return SECT[e.data.section] || e.data.section; }));
   hbars("langs", count(ev.filter(function(e){ return e.kind === "open" || e.kind === "lang"; }), function(e){ var l = e.kind === "lang" ? e.data.lang : e.lang; return LANG[l] || l; }));
